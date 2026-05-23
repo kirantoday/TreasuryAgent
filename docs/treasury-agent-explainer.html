@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Treasury Agent — Architecture Explainer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#070c14;--bg2:#0d1520;--bg3:#111e2e;--bg4:#162438;
+    --border:#1a2e44;--border2:#243d57;
+    --text:#c8d8e8;--text2:#7a9bb5;--text3:#3d6080;
+    --accent:#00c8ff;--green:#00e5a0;--red:#ff4d6a;--amber:#ffb020;--purple:#a78bfa;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+  /* LAYOUT */
+  .shell{display:flex;height:100vh;overflow:hidden}
+  .nav{width:200px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 0}
+  .nav-logo{padding:0 16px 20px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .nav-logo .t{font-size:13px;font-weight:700;letter-spacing:.05em}
+  .nav-logo .s{font-size:9px;color:var(--text3);font-family:'IBM Plex Mono';letter-spacing:.1em;margin-top:2px}
+  .nav-item{padding:8px 16px;font-size:12px;color:var(--text2);cursor:pointer;border-left:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:8px}
+  .nav-item:hover{color:var(--text);background:var(--bg3)}
+  .nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,200,255,.05)}
+  .nav-item .num{font-family:'IBM Plex Mono';font-size:10px;color:var(--text3);min-width:16px}
+  .main{flex:1;overflow-y:auto;padding:32px 40px}
+
+  /* SECTIONS */
+  .section{display:none;animation:fadeIn .3s ease}
+  .section.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* TYPOGRAPHY */
+  h1{font-size:22px;font-weight:700;color:var(--text);margin-bottom:6px}
+  h2{font-size:16px;font-weight:600;color:var(--text);margin-bottom:16px}
+  .subtitle{font-size:13px;color:var(--text2);margin-bottom:28px;line-height:1.6}
+  p{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:12px}
+  .label{font-size:9px;font-family:'IBM Plex Mono';letter-spacing:.12em;color:var(--text3);margin-bottom:8px;text-transform:uppercase}
+
+  /* CARDS */
+  .card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:18px 20px;margin-bottom:16px}
+  .card.accent{border-left:3px solid var(--accent)}
+  .card.green{border-left:3px solid var(--green)}
+  .card.amber{border-left:3px solid var(--amber)}
+  .card.purple{border-left:3px solid var(--purple)}
+  .card.red{border-left:3px solid var(--red)}
+  .card h3{font-size:14px;font-weight:600;margin-bottom:8px}
+  .card.accent h3{color:var(--accent)}
+  .card.green h3{color:var(--green)}
+  .card.amber h3{color:var(--amber)}
+  .card.purple h3{color:var(--purple)}
+  .card.red h3{color:var(--red)}
+
+  /* GRID */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+
+  /* FLOW DIAGRAM */
+  .flow{display:flex;align-items:stretch;gap:0;margin:24px 0;overflow-x:auto;padding-bottom:8px}
+  .flow-node{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px 16px;min-width:140px;text-align:center;position:relative;flex-shrink:0;cursor:pointer;transition:all .2s}
+  .flow-node:hover,.flow-node.lit{border-color:var(--accent);box-shadow:0 0 12px rgba(0,200,255,.15)}
+  .flow-node.lit .fn-icon{color:var(--accent)}
+  .fn-icon{font-size:22px;margin-bottom:6px;transition:color .2s}
+  .fn-label{font-size:11px;font-weight:600;color:var(--text);margin-bottom:3px}
+  .fn-sub{font-size:10px;color:var(--text3);font-family:'IBM Plex Mono'}
+  .flow-arrow{display:flex;align-items:center;padding:0 6px;color:var(--text3);font-size:18px;flex-shrink:0}
+
+  /* ANALOGY BOX */
+  .analogy{background:rgba(0,200,255,.06);border:1px solid rgba(0,200,255,.2);border-radius:8px;padding:16px 20px;margin:16px 0}
+  .analogy .a-label{font-size:9px;font-family:'IBM Plex Mono';color:var(--accent);letter-spacing:.1em;margin-bottom:6px}
+  .analogy p{font-size:13px;color:var(--text);margin:0}
+
+  /* CODE BLOCK */
+  .code{background:#050a10;border:1px solid var(--border);border-radius:6px;padding:14px 16px;font-family:'IBM Plex Mono';font-size:11.5px;color:#8ab4d0;line-height:1.7;margin:12px 0;overflow-x:auto}
+  .code .kw{color:var(--accent)}
+  .code .fn{color:var(--green)}
+  .code .str{color:var(--amber)}
+  .code .cm{color:var(--text3)}
+
+  /* STEP LIST */
+  .steps{list-style:none;margin:12px 0}
+  .steps li{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start}
+  .step-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#000;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .step-num.green{background:var(--green)}
+  .step-num.amber{background:var(--amber)}
+  .step-num.purple{background:var(--purple)}
+  .step-body{font-size:13px;color:var(--text);line-height:1.6}
+  .step-body strong{color:var(--text);font-weight:600}
+  .step-body .mono{font-family:'IBM Plex Mono';font-size:11px;color:var(--accent)}
+
+  /* TAG */
+  .tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-family:'IBM Plex Mono';margin:2px}
+  .tag.cyan{background:rgba(0,200,255,.12);color:var(--accent);border:1px solid rgba(0,200,255,.25)}
+  .tag.green{background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.25)}
+  .tag.amber{background:rgba(255,176,32,.12);color:var(--amber);border:1px solid rgba(255,176,32,.25)}
+  .tag.purple{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.25)}
+  .tag.red{background:rgba(255,77,106,.12);color:var(--red);border:1px solid rgba(255,77,106,.25)}
+
+  /* COMPARE TABLE */
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
+  .tbl th{background:var(--bg4);color:var(--text2);padding:8px 12px;text-align:left;font-weight:500;font-size:11px;border-bottom:1px solid var(--border2)}
+  .tbl td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5}
+  .tbl tr:last-child td{border-bottom:none}
+
+  /* LOOP DIAGRAM */
+  .loop{display:flex;gap:0;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:20px;margin:20px 0;flex-wrap:wrap;gap:12px;justify-content:center}
+  .loop-box{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:10px 14px;text-align:center;font-size:11px;min-width:110px}
+  .loop-box .lb-icon{font-size:20px;margin-bottom:4px}
+  .loop-box .lb-title{font-weight:600;color:var(--text);margin-bottom:2px}
+  .loop-box .lb-sub{color:var(--text3);font-size:10px;font-family:'IBM Plex Mono'}
+  .loop-arrow{font-size:20px;color:var(--text3)}
+
+  /* NAV FOOTER */
+  .nav-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+  .progress{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+  .progress-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .3s}
+  .progress-label{font-size:10px;color:var(--text3);font-family:'IBM Plex Mono';margin-top:6px}
+
+  /* BUTTONS */
+  .btn-row{display:flex;gap:10px;margin-top:24px}
+  .btn{padding:8px 18px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'IBM Plex Sans';transition:all .15s}
+  .btn-primary{background:var(--accent);color:#000}
+  .btn-primary:hover{background:#00b8ee}
+  .btn-secondary{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+  .btn-secondary:hover{color:var(--text);border-color:var(--border2)}
+
+  /* DIVIDER */
+  .divider{height:1px;background:var(--border);margin:20px 0}
+
+  /* HIGHLIGHT */
+  .hl{color:var(--accent);font-weight:600}
+  .hl-green{color:var(--green);font-weight:600}
+  .hl-amber{color:var(--amber);font-weight:600}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="t">TREASURY AGENT</div>
+    <div class="s">ARCHITECTURE GUIDE</div>
+  </div>
+  <div class="nav-item active" onclick="goto(0)" id="n0"><span class="num">01</span> The Big Picture</div>
+  <div class="nav-item" onclick="goto(1)" id="n1"><span class="num">02</span> What is an Agent?</div>
+  <div class="nav-item" onclick="goto(2)" id="n2"><span class="num">03</span> LangGraph</div>
+  <div class="nav-item" onclick="goto(3)" id="n3"><span class="num">04</span> The Tools</div>
+  <div class="nav-item" onclick="goto(4)" id="n4"><span class="num">05</span> The API Server</div>
+  <div class="nav-item" onclick="goto(5)" id="n5"><span class="num">06</span> The Frontend</div>
+  <div class="nav-item" onclick="goto(6)" id="n6"><span class="num">07</span> Data Layer</div>
+  <div class="nav-item" onclick="goto(7)" id="n7"><span class="num">08</span> Full Request Walk</div>
+  <div class="nav-footer">
+    <div class="progress"><div class="progress-bar" id="pbar" style="width:12.5%"></div></div>
+    <div class="progress-label" id="plabel">1 of 8</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- 01 BIG PICTURE -->
+<div class="section active" id="s0">
+  <div class="label">Section 01</div>
+  <h1>The Big Picture</h1>
+  <p class="subtitle">What we built, and why each piece exists.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 The Core Idea</div>
+    <p>Think of it like hiring a very fast analyst who can simultaneously query your SQL Server, call your liquidity API, and read P&L reports — then synthesise the answer in plain English in under 3 seconds. That analyst is the AI agent.</p>
+  </div>
+
+  <h2 style="margin-top:24px">System Map</h2>
+  <div class="flow">
+    <div class="flow-node" onclick="goto(5)">
+      <div class="fn-icon">🖥️</div>
+      <div class="fn-label">React UI</div>
+      <div class="fn-sub">localhost:5173</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" onclick="goto(4)">
+      <div class="fn-icon">⚡</div>
+      <div class="fn-label">FastAPI Server</div>
+      <div class="fn-sub">localhost:8000</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" onclick="goto(2)">
+      <div class="fn-icon">🔁</div>
+      <div class="fn-label">LangGraph Agent</div>
+      <div class="fn-sub">ReAct loop</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" onclick="goto(1)">
+      <div class="fn-icon">🧠</div>
+      <div class="fn-label">Claude LLM</div>
+      <div class="fn-sub">Anthropic API</div>
+    </div>
+    <div class="flow-arrow">⇄</div>
+    <div class="flow-node" onclick="goto(3)">
+      <div class="fn-icon">🔧</div>
+      <div class="fn-label">Tools</div>
+      <div class="fn-sub">P&L · Liquidity · SQL</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" onclick="goto(6)">
+      <div class="fn-icon">🗄️</div>
+      <div class="fn-label">Data Layer</div>
+      <div class="fn-sub">SQL Server · REST API</div>
+    </div>
+  </div>
+  <p style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono'">Click any node to jump to that section →</p>
+
+  <div class="grid3" style="margin-top:24px">
+    <div class="card accent">
+      <h3>User Types a Question</h3>
+      <p style="font-size:12px">The React chat UI sends the message to the FastAPI backend over HTTP. The response streams back token by token — just like ChatGPT.</p>
+    </div>
+    <div class="card green">
+      <h3>Agent Decides What to Query</h3>
+      <p style="font-size:12px">The LLM reads the question, decides which data it needs, and calls the right tools — P&L, liquidity, SQL — automatically. No hardcoded IF/ELSE logic.</p>
+    </div>
+    <div class="card amber">
+      <h3>Answer is Synthesised</h3>
+      <p style="font-size:12px">The agent collects the data from all tools, reasons over it, and writes a structured English response with alerts, rankings, and recommendations.</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="label">Tech Stack at a Glance</div>
+  <table class="tbl">
+    <tr><th>Layer</th><th>Technology</th><th>Why This Choice</th></tr>
+    <tr><td>LLM (the brain)</td><td><span class="tag cyan">Claude claude-sonnet-4</span></td><td>Best-in-class tool use and reasoning. Understands financial context.</td></tr>
+    <tr><td>Agent framework</td><td><span class="tag cyan">LangGraph</span></td><td>Manages the think→act→observe loop reliably. Production-grade.</td></tr>
+    <tr><td>Backend server</td><td><span class="tag green">FastAPI (Python)</span></td><td>Async, fast, built-in streaming (SSE). Same language as LangGraph.</td></tr>
+    <tr><td>Frontend</td><td><span class="tag purple">React + Vite</span></td><td>Modern, fast dev server. Easy to customise and hand off.</td></tr>
+    <tr><td>Data sources</td><td><span class="tag amber">data_layer.py</span></td><td>Single file. Swap mock → real SQL/API with zero other changes.</td></tr>
+  </table>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="goto(1)">Next: What is an Agent? →</button>
+  </div>
+</div>
+
+<!-- 02 WHAT IS AN AGENT -->
+<div class="section" id="s1">
+  <div class="label">Section 02</div>
+  <h1>What is an AI Agent?</h1>
+  <p class="subtitle">The concept behind everything else in this system.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Treasury Analogy</div>
+    <p>A traditional dashboard answers questions it was pre-programmed to answer. An agent is more like a <strong>junior analyst with access to all your systems</strong>: you give it a question in plain English, it figures out which systems to query, reads the results, and writes you a structured answer — all without you specifying the steps.</p>
+  </div>
+
+  <h2 style="margin-top:24px">Traditional System vs Agent</h2>
+  <table class="tbl">
+    <tr><th>Scenario</th><th>Traditional Dashboard</th><th>AI Agent</th></tr>
+    <tr><td>"Show P&L by desk"</td><td>Pre-built query runs, table appears</td><td>Calls get_pnl_summary(), formats answer</td></tr>
+    <tr><td>"Which desk is dragging the firm?"</td><td>❌ Not possible — no pre-built view</td><td>✅ Fetches all desks, ranks them, flags the loser</td></tr>
+    <tr><td>"Can we cover redemptions today?"</td><td>❌ Requires joining 3 tables manually</td><td>✅ Calls liquidity + SQL, computes coverage ratio</td></tr>
+    <tr><td>"Any risks I should know about?"</td><td>❌ You have to know what to look for</td><td>✅ Proactively surfaces alerts from all data sources</td></tr>
+    <tr><td>New question type</td><td>❌ Developer writes new query/view</td><td>✅ Works immediately — agent reasons over existing tools</td></tr>
+  </table>
+
+  <h2 style="margin-top:24px">The Think → Act → Observe Loop</h2>
+  <p>Every agent, including ours, runs the same core loop. LangGraph manages this loop reliably:</p>
+
+  <div class="loop">
+    <div class="loop-box">
+      <div class="lb-icon">💬</div>
+      <div class="lb-title">THINK</div>
+      <div class="lb-sub">LLM reads question + history. Decides: do I have enough info? If not, which tool?</div>
+    </div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-box">
+      <div class="lb-icon">🔧</div>
+      <div class="lb-title">ACT</div>
+      <div class="lb-sub">Calls a tool (get_pnl_summary, run_sql_query, etc.) with specific parameters</div>
+    </div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-box">
+      <div class="lb-icon">👁️</div>
+      <div class="lb-title">OBSERVE</div>
+      <div class="lb-sub">Tool returns JSON data. LLM reads it.</div>
+    </div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-box">
+      <div class="lb-icon">🔄</div>
+      <div class="lb-title">REPEAT?</div>
+      <div class="lb-sub">Does it need more data? Loop again. Otherwise: write the final answer.</div>
+    </div>
+  </div>
+
+  <div class="card accent" style="margin-top:8px">
+    <h3>Real Example: "Which desk is dragging down the firm and can we cover redemptions?"</h3>
+    <ul class="steps" style="margin-top:8px">
+      <li><div class="step-num">1</div><div class="step-body"><strong>THINK:</strong> I need P&L data to find the worst desk, AND liquidity + redemption data to check coverage. I'll call three tools.</div></li>
+      <li><div class="step-num">2</div><div class="step-body"><strong>ACT:</strong> Calls <span class="mono">get_pnl_summary(desk="all")</span>, <span class="mono">get_liquidity_position()</span>, <span class="mono">run_sql_query("redemption_schedule")</span> — simultaneously.</div></li>
+      <li><div class="step-num">3</div><div class="step-body"><strong>OBSERVE:</strong> Gets back JSON from all three. Reads: Fixed Income Arb is -$820K MTD. Total redemptions $20.5M. Total buffer $847M.</div></li>
+      <li><div class="step-num">4</div><div class="step-body"><strong>ANSWER:</strong> Calculates 40x coverage ratio. Flags FI Arb as the real risk. Writes structured response.</div></li>
+    </ul>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(0)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(2)">Next: LangGraph →</button>
+  </div>
+</div>
+
+<!-- 03 LANGGRAPH -->
+<div class="section" id="s2">
+  <div class="label">Section 03</div>
+  <h1>LangGraph — The Agent Framework</h1>
+  <p class="subtitle">LangGraph is the engine that runs the Think→Act→Observe loop reliably. Without it, you'd have to write that control flow yourself.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Analogy</div>
+    <p>If Claude is the analyst's brain, <strong>LangGraph is the analyst's workflow manager</strong> — it decides when to fetch more data, when to stop, and ensures the conversation history is always passed correctly to each decision.</p>
+  </div>
+
+  <h2 style="margin-top:24px">The Graph Structure</h2>
+  <p>LangGraph models the agent as a directed graph with nodes and edges. Ours has exactly two nodes:</p>
+
+  <div class="grid2" style="margin-top:8px">
+    <div class="card accent">
+      <h3>Node 1: "agent" (call_model)</h3>
+      <p style="font-size:12px;margin-bottom:8px">Sends the full conversation history to Claude. Gets back either:</p>
+      <ul style="font-size:12px;padding-left:16px;line-height:2">
+        <li><span class="tag cyan">tool_calls</span> → Claude wants to fetch more data</li>
+        <li><span class="tag green">text response</span> → Claude has enough, write the answer</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <h3>Node 2: "tools" (call_tools)</h3>
+      <p style="font-size:12px;margin-bottom:8px">Executes every tool Claude requested. Runs them, collects JSON results, returns them as ToolMessages back into the conversation.</p>
+      <p style="font-size:12px">Claude never sees raw SQL or API calls — it sees clean JSON results.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <h3 style="color:var(--text);margin-bottom:12px">The Routing Logic — <span style="color:var(--amber);font-family:'IBM Plex Mono';font-size:12px">should_continue()</span></h3>
+    <div class="code">
+<span class="cm"># After every call to the LLM, LangGraph asks this function:</span>
+<span class="cm"># "Where should we go next?"</span>
+
+<span class="kw">def</span> <span class="fn">should_continue</span>(state):
+    last_message = state[<span class="str">"messages"</span>][-1]
+    
+    <span class="kw">if</span> last_message.tool_calls:      <span class="cm"># Claude said "call these tools"</span>
+        <span class="kw">return</span> <span class="str">"tools"</span>               <span class="cm"># → go to tools node</span>
+    
+    <span class="kw">return</span> END                       <span class="cm"># → Claude is done, send response</span>
+    </div>
+    <p style="font-size:12px;color:var(--text2)">That's it. Three lines control the entire agent loop. LangGraph handles the rest — state management, message history, loop termination.</p>
+  </div>
+
+  <div class="card amber" style="margin-top:8px">
+    <h3>State — How the Agent Remembers</h3>
+    <p style="font-size:12px">LangGraph passes a <strong>State object</strong> between every node. It contains the full message history — every user message, every tool call, every tool result, every assistant response — so Claude always has full context when making decisions.</p>
+    <div class="code" style="margin-top:10px">
+<span class="cm"># State is just a list of messages that grows as the loop runs</span>
+AgentState = {
+  <span class="str">"messages"</span>: [
+    HumanMessage(<span class="str">"What are liquidity risks?"</span>),   <span class="cm"># user</span>
+    AIMessage(tool_calls=[...]),               <span class="cm"># Claude: call these tools</span>
+    ToolMessage(content=<span class="str">"{liquidity JSON}"</span>),   <span class="cm"># tool result</span>
+    ToolMessage(content=<span class="str">"{redemptions JSON}"</span>),  <span class="cm"># tool result</span>
+    AIMessage(<span class="str">"Here's what I found..."</span>),        <span class="cm"># final answer</span>
+  ]
+}
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(1)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(3)">Next: The Tools →</button>
+  </div>
+</div>
+
+<!-- 04 TOOLS -->
+<div class="section" id="s3">
+  <div class="label">Section 04</div>
+  <h1>The Tools — The Agent's Hands</h1>
+  <p class="subtitle">Tools are Python functions the LLM can call by name. Claude reads their descriptions and decides when and how to call them — we never hardcode "if user asks about P&L, call this function."</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Analogy</div>
+    <p>Think of tools like the <strong>functions on a Bloomberg terminal</strong>. You (Claude) know what each function does from its description. You decide which ones to call based on the question. The terminal (LangGraph) executes them and hands you back the data.</p>
+  </div>
+
+  <h2 style="margin-top:24px">Our 4 Tools</h2>
+  <div class="grid2">
+    <div class="card accent">
+      <h3>get_pnl_summary(desk)</h3>
+      <div style="margin-bottom:8px"><span class="tag cyan">P&L Database</span></div>
+      <p style="font-size:12px;margin-bottom:8px">Returns daily/MTD/YTD P&L for one desk or all desks. Claude passes <span style="font-family:'IBM Plex Mono';color:var(--accent)">desk="all"</span> or <span style="font-family:'IBM Plex Mono';color:var(--accent)">desk="Fixed Income Arb"</span>.</p>
+      <p style="font-size:11px;color:var(--text3)">Backed by: SQL Server view vw_PNL_Summary (mock today)</p>
+    </div>
+    <div class="card green">
+      <h3>get_liquidity_position()</h3>
+      <div style="margin-bottom:8px"><span class="tag green">Liquidity API</span></div>
+      <p style="font-size:12px;margin-bottom:8px">Returns cash by currency (USD/EUR/GBP), T-bills, repo capacity, credit facility usage, margin, and any threshold alerts.</p>
+      <p style="font-size:11px;color:var(--text3)">Backed by: Treasury REST API (mock today)</p>
+    </div>
+    <div class="card purple">
+      <h3>get_cash_forecast(days)</h3>
+      <div style="margin-bottom:8px"><span class="tag purple">Cash Forecast API</span></div>
+      <p style="font-size:12px;margin-bottom:8px">Returns projected daily cash positions — inflows, outflows, end-of-day balance — for 1–7 days forward.</p>
+      <p style="font-size:11px;color:var(--text3)">Backed by: Cash forecasting REST API (mock today)</p>
+    </div>
+    <div class="card amber">
+      <h3>run_sql_query(query_type)</h3>
+      <div style="margin-bottom:8px"><span class="tag amber">SQL Server</span></div>
+      <p style="font-size:12px;margin-bottom:8px">Runs named queries: <span style="font-family:'IBM Plex Mono';color:var(--amber)">top_positions</span> (holdings by MV) or <span style="font-family:'IBM Plex Mono';color:var(--amber)">redemption_schedule</span> (upcoming investor redemptions).</p>
+      <p style="font-size:11px;color:var(--text3)">Backed by: SQL Server stored procedures (mock today)</p>
+    </div>
+  </div>
+
+  <h2>How Claude Knows What to Call</h2>
+  <p>Each tool has a <strong>docstring</strong>. LangGraph sends these descriptions to Claude as part of every request. Claude reads them and decides which tool matches the user's question — exactly like reading API documentation.</p>
+  <div class="code">
+<span class="kw">@tool</span>
+<span class="kw">def</span> <span class="fn">get_pnl_summary</span>(desk: str = <span class="str">"all"</span>) -> str:
+    <span class="str">"""
+    Get P&L for a trading desk or all desks combined.
+    Args:
+        desk: 'Global Macro', 'Fixed Income Arb', 'Credit',
+              'Equity Long/Short', 'Commodities', or 'all'.
+    Returns daily, MTD, YTD P&L and a 5-day history.
+    """</span>
+    <span class="cm"># ↑ Claude reads this. That's how it knows to call this tool
+    # for P&L questions, and to pass desk="Fixed Income Arb" when asked
+    # about a specific desk.</span>
+    <span class="kw">return</span> json.dumps(get_pnl_data(desk))
+  </div>
+
+  <div class="card red" style="margin-top:4px">
+    <h3>⚠️ Important: Tools Don't Touch Data Directly</h3>
+    <p style="font-size:12px">The tool functions just call <strong>data_layer.py</strong> and return JSON. This is the key architectural decision — if you swap mock data for real SQL Server, the tool code never changes. Only data_layer.py changes.</p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(2)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(4)">Next: API Server →</button>
+  </div>
+</div>
+
+<!-- 05 SERVER -->
+<div class="section" id="s4">
+  <div class="label">Section 05</div>
+  <h1>FastAPI Server — The Bridge</h1>
+  <p class="subtitle">FastAPI sits between the React frontend and the LangGraph agent. Its main job: receive a message, run the agent, and stream the response back token by token.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Analogy</div>
+    <p>FastAPI is the <strong>switchboard operator</strong>. The frontend calls in, FastAPI picks up, patches the call through to the agent, and relays everything the agent says back — in real time, as it's being said.</p>
+  </div>
+
+  <h2 style="margin-top:24px">The Three Endpoints</h2>
+  <div class="card accent">
+    <h3>POST /chat — The Main Endpoint</h3>
+    <p style="font-size:12px;margin-bottom:10px">Receives <span style="font-family:'IBM Plex Mono';color:var(--accent)">{session_id, message}</span>. Runs the agent. Returns a <strong>streaming SSE response</strong> — a live stream of events, not one big response at the end.</p>
+    <p style="font-size:11px;color:var(--text2);margin-bottom:8px">SSE = Server-Sent Events. Same technology used by ChatGPT to show tokens appearing one by one.</p>
+    <p style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono'">Events emitted: tool_call → token → token → token → done</p>
+  </div>
+  <div class="grid2">
+    <div class="card green">
+      <h3>POST /reset</h3>
+      <p style="font-size:12px">Clears conversation history for a session. Called when user clicks "Clear Session". Wipes the message list so the next question starts fresh.</p>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--text)">GET /health</h3>
+      <p style="font-size:12px">Returns <span style="font-family:'IBM Plex Mono';color:var(--green)">{"status":"ok"}</span>. Used by monitoring and by the frontend to verify the backend is alive before showing "Agent Online".</p>
+    </div>
+  </div>
+
+  <h2>What SSE Streaming Looks Like</h2>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:8px">When you ask a question, here's the raw event stream the server sends to the browser — one line at a time:</p>
+  <div class="code">
+<span class="cm"># User asks: "Any liquidity alerts?"</span>
+
+<span class="cm"># 1. Agent fires tools — frontend shows badges immediately</span>
+data: {"type": "tool_call", "tool": "get_liquidity_position", "input": {}}
+data: {"type": "tool_call", "tool": "run_sql_query", "input": {"query_type": "redemption_schedule"}}
+
+<span class="cm"># 2. Claude starts writing — tokens stream one by one</span>
+data: {"type": "token", "content": "I"}
+data: {"type": "token", "content": "'ll"}
+data: {"type": "token", "content": " check"}
+data: {"type": "token", "content": " your"}
+<span class="cm"># ... hundreds more tokens ...</span>
+data: {"type": "token", "content": "redemptions."}
+
+<span class="cm"># 3. Done — frontend finalises the message</span>
+data: {"type": "done", "tools_used": ["get_liquidity_position", "run_sql_query"]}
+  </div>
+
+  <h2>Session Memory</h2>
+  <p style="font-size:12px">The server keeps a <strong>sessions dict</strong> in memory — one entry per browser session, containing the full message history. Every time you send a new message, the entire history is included so Claude has context of the conversation.</p>
+  <div class="code">
+<span class="cm"># In-memory session store (swap for Redis in production)</span>
+sessions: dict[str, list] = {}
+
+<span class="cm"># On each /chat request:</span>
+history = sessions.get(session_id, [])   <span class="cm"># get existing history</span>
+history.append(HumanMessage(message))    <span class="cm"># add new user message</span>
+<span class="cm"># ... run agent with full history ...</span>
+sessions[session_id] = history           <span class="cm"># save updated history</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(3)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(5)">Next: Frontend →</button>
+  </div>
+</div>
+
+<!-- 06 FRONTEND -->
+<div class="section" id="s5">
+  <div class="label">Section 06</div>
+  <h1>React Frontend — The Interface</h1>
+  <p class="subtitle">A single-page React app that streams responses from the agent and renders them in real time. No page reloads, no polling — pure event-driven UI.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Analogy</div>
+    <p>The frontend is like a <strong>Bloomberg chat terminal</strong> — it shows you tool calls firing (data being fetched), then renders the analyst's response as it's being written, with structured formatting for numbers and alerts.</p>
+  </div>
+
+  <h2 style="margin-top:24px">Key UI Pieces</h2>
+  <div class="grid2">
+    <div class="card accent">
+      <h3>Tool Call Badges</h3>
+      <p style="font-size:12px">When the agent calls a tool, the badge appears <strong>before the response text</strong> — so you can see data being fetched in real time. Color-coded by source:</p>
+      <div style="margin-top:8px">
+        <span class="tag cyan">P&L Database</span>
+        <span class="tag green">Liquidity API</span>
+        <span class="tag purple">Cash Forecast API</span>
+        <span class="tag amber">SQL Server</span>
+      </div>
+    </div>
+    <div class="card green">
+      <h3>SSE Stream Consumer</h3>
+      <p style="font-size:12px">The frontend opens an HTTP connection to <span style="font-family:'IBM Plex Mono';color:var(--accent)">POST /chat</span> and reads the event stream. Each event updates React state — tool badges, streaming text, or the final "done" signal.</p>
+    </div>
+    <div class="card purple">
+      <h3>Markdown-lite Renderer</h3>
+      <p style="font-size:12px">The agent responds with <span style="font-family:'IBM Plex Mono'">**bold**</span>, <span style="font-family:'IBM Plex Mono'">### headers</span>, and bullet points. The UI renders these as styled elements — no third-party markdown library needed.</p>
+    </div>
+    <div class="card amber">
+      <h3>Vite Proxy</h3>
+      <p style="font-size:12px">All API calls go to relative paths (<span style="font-family:'IBM Plex Mono';color:var(--amber)">/chat</span>, not <span style="font-family:'IBM Plex Mono'">localhost:8000/chat</span>). Vite proxies them to the backend. No CORS issues, no hardcoded URLs — deploy-ready.</p>
+    </div>
+  </div>
+
+  <h2>How Streaming Works in the Browser</h2>
+  <div class="code">
+<span class="cm">// Open a streaming connection to the backend</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="str">'/chat'</span>, {
+  method: <span class="str">'POST'</span>,
+  body: JSON.stringify({ session_id, message })
+});
+
+<span class="cm">// Read the SSE stream chunk by chunk</span>
+<span class="kw">const</span> reader = res.body.getReader();
+<span class="kw">while</span> (true) {
+  <span class="kw">const</span> { done, value } = <span class="kw">await</span> reader.read();
+  <span class="kw">if</span> (done) <span class="kw">break</span>;
+  
+  <span class="cm">// Parse each "data: {...}" line</span>
+  <span class="kw">const</span> evt = JSON.parse(line.slice(6));
+  
+  <span class="kw">if</span> (evt.type === <span class="str">'tool_call'</span>) addBadge(evt.tool);   <span class="cm">// show badge</span>
+  <span class="kw">if</span> (evt.type === <span class="str">'token'</span>)     appendText(evt.content); <span class="cm">// stream text</span>
+  <span class="kw">if</span> (evt.type === <span class="str">'done'</span>)      finalise();              <span class="cm">// done</span>
+}
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(4)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(6)">Next: Data Layer →</button>
+  </div>
+</div>
+
+<!-- 07 DATA LAYER -->
+<div class="section" id="s6">
+  <div class="label">Section 07</div>
+  <h1>data_layer.py — The Only Seam</h1>
+  <p class="subtitle">This is the most important architectural decision. All data access — SQL queries, REST API calls — is isolated in a single file. Nothing else changes when you connect real data.</p>
+
+  <div class="analogy">
+    <div class="a-label">💡 Analogy</div>
+    <p>Think of <strong>data_layer.py</strong> like a <strong>database adapter</strong>. The agent is the application — it asks for P&L data via a standard interface. The adapter underneath can be mock data today, SQL Server tomorrow, Bloomberg API next month. The application never knows the difference.</p>
+  </div>
+
+  <h2 style="margin-top:24px">The Data Contract</h2>
+  <p style="font-size:12px">Each function has a <strong>fixed return shape</strong> — a documented JSON structure. As long as the real implementation returns the same shape, everything works. The agent, server, and frontend don't care what's behind the function.</p>
+
+  <div class="card accent">
+    <h3>get_pnl_data(desk) → dict</h3>
+    <div class="code" style="margin-top:8px">
+{
+  <span class="str">"daily_pnl"</span>: 552000,
+  <span class="str">"mtd_pnl"</span>:   8060000,
+  <span class="str">"ytd_pnl"</span>:   50700000,
+  <span class="str">"by_desk"</span>: {
+    <span class="str">"Global Macro"</span>: { <span class="str">"daily_pnl"</span>: 312000, <span class="str">"mtd_pnl"</span>: 4250000, <span class="str">"ytd_pnl"</span>: 18700000 },
+    <span class="cm">// ... other desks</span>
+  },
+  <span class="str">"recent_history"</span>: [{ <span class="str">"date"</span>: <span class="str">"2026-05-22"</span>, <span class="str">"total_pnl"</span>: 487000 }, ...]
+}
+    </div>
+  </div>
+
+  <h2 style="margin-top:8px">Swapping to Real Data — Two Patterns</h2>
+  <div class="grid2">
+    <div class="card green">
+      <h3>SQL Server (pyodbc)</h3>
+      <div class="code" style="margin-top:8px;font-size:10.5px">
+<span class="kw">import</span> pyodbc
+
+conn = pyodbc.connect(
+  <span class="str">"DRIVER={SQL Server};"</span>
+  <span class="str">"SERVER=your-server;"</span>
+  <span class="str">"DATABASE=TreasuryDB;"</span>
+  <span class="str">"Trusted_Connection=yes"</span>
+)
+
+<span class="kw">def</span> <span class="fn">get_pnl_data</span>(desk=<span class="str">"all"</span>):
+  cursor = conn.cursor()
+  cursor.execute(
+    <span class="str">"EXEC sp_GetPNLSummary ?"</span>, desk
+  )
+  rows = cursor.fetchall()
+  <span class="cm"># map to the contract shape above</span>
+  <span class="kw">return</span> { <span class="str">"daily_pnl"</span>: ..., ... }
+      </div>
+    </div>
+    <div class="card purple">
+      <h3>REST API (httpx)</h3>
+      <div class="code" style="margin-top:8px;font-size:10.5px">
+<span class="kw">import</span> httpx
+
+API_BASE = <span class="str">"https://treasury-api.internal"</span>
+HEADERS  = {<span class="str">"Authorization"</span>: <span class="str">"Bearer ..."</span>}
+
+<span class="kw">def</span> <span class="fn">get_liquidity_data</span>():
+  r = httpx.get(
+    f<span class="str">"{API_BASE}/liquidity"</span>,
+    headers=HEADERS
+  )
+  data = r.json()
+  <span class="cm"># map your API fields to contract</span>
+  <span class="kw">return</span> {
+    <span class="str">"positions"</span>: data[<span class="str">"cashPositions"</span>],
+    <span class="str">"alerts"</span>: data[<span class="str">"thresholdAlerts"</span>],
+    ...
+  }
+      </div>
+    </div>
+  </div>
+
+  <div class="card red">
+    <h3>What NEVER Changes When You Swap Data</h3>
+    <table class="tbl" style="margin-top:8px">
+      <tr><th>File</th><th>Changes?</th><th>Why</th></tr>
+      <tr><td style="font-family:'IBM Plex Mono';font-size:11px">agent.py</td><td><span class="tag green">Never</span></td><td>Tools call data_layer functions — interface doesn't change</td></tr>
+      <tr><td style="font-family:'IBM Plex Mono';font-size:11px">server.py</td><td><span class="tag green">Never</span></td><td>Runs the agent — doesn't know about data sources</td></tr>
+      <tr><td style="font-family:'IBM Plex Mono';font-size:11px">App.jsx</td><td><span class="tag green">Never</span></td><td>Renders SSE stream — data source is irrelevant</td></tr>
+      <tr><td style="font-family:'IBM Plex Mono';font-size:11px">data_layer.py</td><td><span class="tag red">Only this file</span></td><td>Replace mock functions with real SQL/API calls</td></tr>
+    </table>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(5)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(7)">Next: Full Request Walk →</button>
+  </div>
+</div>
+
+<!-- 08 FULL WALK -->
+<div class="section" id="s7">
+  <div class="label">Section 08</div>
+  <h1>Full Request Walkthrough</h1>
+  <p class="subtitle">Every hop from keystroke to rendered answer — for the query: <em>"Any liquidity alerts or risks? Also show upcoming redemptions."</em></p>
+
+  <ul class="steps">
+    <li>
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <strong>User presses Enter in the React UI</strong><br>
+        <span class="mono">POST /chat → {session_id: "zw0df2ks", message: "Any liquidity alerts..."}</span><br>
+        Frontend adds the user bubble, creates an empty assistant bubble, starts listening for SSE events.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--green)">2</div>
+      <div class="step-body">
+        <strong>FastAPI receives the request</strong><br>
+        Looks up <span class="mono">sessions["zw0df2ks"]</span> — gets the conversation history so far. Appends the new HumanMessage. Calls <span class="mono">agent.astream_events(...)</span> which starts the LangGraph loop asynchronously.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--amber)">3</div>
+      <div class="step-body">
+        <strong>LangGraph: THINK — agent node runs</strong><br>
+        Sends full message history + tool descriptions to Claude. Claude reads the question and decides: <em>"I need liquidity position data AND the redemption schedule. I'll call both tools."</em>
+        Returns an AIMessage with two tool_calls.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--amber)">4</div>
+      <div class="step-body">
+        <strong>FastAPI: emits two tool_call events</strong><br>
+        <span class="mono">data: {"type":"tool_call","tool":"get_liquidity_position"}</span><br>
+        <span class="mono">data: {"type":"tool_call","tool":"run_sql_query","input":{"query_type":"redemption_schedule"}}</span><br>
+        Frontend immediately renders both badges — <span class="tag green">Liquidity API</span> <span class="tag amber">SQL Server</span>
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--purple)">5</div>
+      <div class="step-body">
+        <strong>LangGraph: ACT — tools node runs</strong><br>
+        Calls <span class="mono">get_liquidity_position()</span> → returns JSON with cash, alerts, margins.<br>
+        Calls <span class="mono">run_sql_query("redemption_schedule")</span> → returns 3 redemption rows.<br>
+        Both results added to state as ToolMessages.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--purple)">6</div>
+      <div class="step-body">
+        <strong>data_layer.py is called</strong><br>
+        <span class="mono">get_liquidity_data()</span> returns the in-memory dict (mock). In production, this calls your REST API. Returns the same JSON shape either way.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--accent)">7</div>
+      <div class="step-body">
+        <strong>LangGraph: THINK again — agent node runs a second time</strong><br>
+        Now Claude sees: original question + liquidity JSON + redemption JSON. It has everything. No more tool calls needed. Starts writing the answer.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--accent)">8</div>
+      <div class="step-body">
+        <strong>FastAPI: streams tokens as Claude writes</strong><br>
+        <span class="mono">data: {"type":"token","content":"I'll"}</span><br>
+        <span class="mono">data: {"type":"token","content":" check"}</span><br>
+        Each token renders in the browser immediately. The EUR warning, the redemption table, the $20.5M total, the FX swap recommendation — all streamed live.
+      </div>
+    </li>
+    <li>
+      <div class="step-num" style="background:var(--green)">9</div>
+      <div class="step-body">
+        <strong>Done</strong><br>
+        <span class="mono">data: {"type":"done","tools_used":["get_liquidity_position","run_sql_query"]}</span><br>
+        Frontend finalises the message. Adds the green checkmark badges below the response. Saves AIMessage to session history. Total time: ~2–3 seconds.
+      </div>
+    </li>
+  </ul>
+
+  <div class="divider"></div>
+
+  <div class="card accent">
+    <h3>When You Connects Real Data</h3>
+    <p style="font-size:12px;margin-bottom:10px">Steps 1–4 and 7–9 are identical. Only step 6 changes:</p>
+    <table class="tbl">
+      <tr><th>Step 6 Today (Mock)</th><th>Step 6 After Integration (Real)</th></tr>
+      <tr>
+        <td style="font-size:12px"><span class="mono">get_liquidity_data()</span> returns a Python dict defined in the file</td>
+        <td style="font-size:12px"><span class="mono">get_liquidity_data()</span> calls <span class="mono">httpx.get("https://treasury-api.internal/liquidity")</span>, maps the response to the same shape, returns it</td>
+      </tr>
+      <tr>
+        <td style="font-size:12px"><span class="mono">run_named_query("redemption_schedule")</span> returns a hardcoded list</td>
+        <td style="font-size:12px"><span class="mono">run_named_query("redemption_schedule")</span> calls <span class="mono">cursor.execute("EXEC sp_GetRedemptions")</span>, returns the rows</td>
+      </tr>
+    </table>
+    <p style="font-size:12px;margin-top:10px;color:var(--green)">✓ Every other file stays exactly the same. The agent doesn't know or care.</p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="goto(6)">← Back</button>
+    <button class="btn btn-primary" onclick="goto(0)">↑ Back to Top</button>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+const TOTAL = 8;
+let current = 0;
+
+function goto(idx) {
+  document.getElementById('s'+current).classList.remove('active');
+  document.getElementById('n'+current).classList.remove('active');
+  current = idx;
+  document.getElementById('s'+current).classList.add('active');
+  document.getElementById('n'+current).classList.add('active');
+  document.querySelector('.main').scrollTop = 0;
+  document.getElementById('pbar').style.width = ((idx+1)/TOTAL*100)+'%';
+  document.getElementById('plabel').textContent = (idx+1)+' of '+TOTAL;
+}
+</script>
+</body>
+</html>

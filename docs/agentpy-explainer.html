@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>agent.py — Line by Line</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060b12;--bg2:#0b1420;--bg3:#0f1c2e;--bg4:#132236;
+  --border:#18293d;--border2:#1f3550;
+  --text:#c4d6e8;--text2:#6e95b0;--text3:#334f68;
+  --accent:#00c8ff;--green:#00e5a0;--red:#ff4d6a;--amber:#ffb020;--purple:#a78bfa;--pink:#f472b6;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.page{max-width:940px;margin:0 auto;padding:40px 24px 80px}
+
+/* HEADER */
+.hdr{margin-bottom:40px;padding-bottom:24px;border-bottom:1px solid var(--border)}
+.hdr-badge{font-family:'IBM Plex Mono';font-size:10px;color:var(--accent);letter-spacing:.15em;margin-bottom:10px}
+.hdr h1{font-size:26px;font-weight:700;margin-bottom:8px}
+.hdr p{font-size:14px;color:var(--text2);line-height:1.6;max-width:680px}
+
+/* SECTION HEADER */
+.sec{margin-bottom:48px}
+.sec-label{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.sec-num{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'IBM Plex Mono';flex-shrink:0}
+.sec-num.blue{background:rgba(0,200,255,.15);color:var(--accent);border:1px solid rgba(0,200,255,.3)}
+.sec-num.green{background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.3)}
+.sec-num.amber{background:rgba(255,176,32,.15);color:var(--amber);border:1px solid rgba(255,176,32,.3)}
+.sec-num.purple{background:rgba(167,139,250,.15);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.sec-num.pink{background:rgba(244,114,182,.15);color:var(--pink);border:1px solid rgba(244,114,182,.3)}
+.sec-num.red{background:rgba(255,77,106,.15);color:var(--red);border:1px solid rgba(255,77,106,.3)}
+.sec-title{font-size:17px;font-weight:700}
+
+/* CODE PANEL */
+.code-panel{background:#040911;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.code-panel-header{background:var(--bg3);padding:8px 16px;font-family:'IBM Plex Mono';font-size:10px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.code-panel-header .dot{width:8px;height:8px;border-radius:50%}
+.code-body{padding:18px 20px;font-family:'IBM Plex Mono';font-size:12.5px;line-height:1.9;overflow-x:auto}
+.kw{color:var(--purple)}
+.fn{color:var(--green)}
+.str{color:var(--amber)}
+.cm{color:var(--text3);font-style:italic}
+.cls{color:var(--pink)}
+.dec{color:var(--accent)}
+.num{color:#f97316}
+.hl-line{background:rgba(0,200,255,.06);display:block;margin:0 -20px;padding:0 20px;border-left:2px solid var(--accent)}
+.hl-green{background:rgba(0,229,160,.05);display:block;margin:0 -20px;padding:0 20px;border-left:2px solid var(--green)}
+.hl-amber{background:rgba(255,176,32,.05);display:block;margin:0 -20px;padding:0 20px;border-left:2px solid var(--amber)}
+.hl-purple{background:rgba(167,139,250,.05);display:block;margin:0 -20px;padding:0 20px;border-left:2px solid var(--purple)}
+
+/* EXPLAIN CARDS */
+.explain{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:18px 20px;margin-bottom:12px}
+.explain.accent{border-left:3px solid var(--accent)}
+.explain.green{border-left:3px solid var(--green)}
+.explain.amber{border-left:3px solid var(--amber)}
+.explain.purple{border-left:3px solid var(--purple)}
+.explain.pink{border-left:3px solid var(--pink)}
+.explain.red{border-left:3px solid var(--red)}
+.explain-title{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.explain p{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:6px}
+.explain p:last-child{margin-bottom:0}
+.explain ul{padding-left:18px;margin-top:6px}
+.explain li{font-size:13px;color:var(--text);line-height:1.8}
+.mono{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--accent);background:rgba(0,200,255,.08);padding:1px 5px;border-radius:3px}
+.mono.green{color:var(--green);background:rgba(0,229,160,.08)}
+.mono.amber{color:var(--amber);background:rgba(255,176,32,.08)}
+.mono.purple{color:var(--purple);background:rgba(167,139,250,.08)}
+
+/* ANALOGY */
+.analogy{background:rgba(0,200,255,.05);border:1px solid rgba(0,200,255,.18);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.analogy-lbl{font-size:9px;font-family:'IBM Plex Mono';color:var(--accent);letter-spacing:.12em;margin-bottom:6px}
+.analogy p{font-size:13px;line-height:1.65}
+
+/* FLOW */
+.flow{display:flex;align-items:center;gap:0;margin:16px 0;flex-wrap:wrap;gap:8px}
+.fbox{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:10px 14px;font-size:11px;text-align:center;min-width:100px}
+.fbox .fi{font-size:18px;margin-bottom:4px}
+.fbox .ft{font-weight:600;color:var(--text);font-size:11px}
+.fbox .fs{color:var(--text3);font-size:10px;font-family:'IBM Plex Mono'}
+.farr{color:var(--text3);font-size:16px;flex-shrink:0}
+
+/* EXAMPLE BOX */
+.example{background:#020609;border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:12px 0}
+.example-lbl{font-size:9px;font-family:'IBM Plex Mono';color:var(--green);letter-spacing:.12em;margin-bottom:10px}
+.example pre{font-family:'IBM Plex Mono';font-size:11.5px;color:#7aabb5;line-height:1.75;overflow-x:auto;white-space:pre-wrap}
+.example pre .ev{color:var(--accent)}
+.example pre .val{color:var(--amber)}
+.example pre .key{color:var(--green)}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+
+/* DIVIDER */
+.div{height:1px;background:var(--border);margin:40px 0}
+
+/* TAG */
+.tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-family:'IBM Plex Mono';margin:2px}
+.tag.c{background:rgba(0,200,255,.12);color:var(--accent);border:1px solid rgba(0,200,255,.2)}
+.tag.g{background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.2)}
+.tag.a{background:rgba(255,176,32,.12);color:var(--amber);border:1px solid rgba(255,176,32,.2)}
+.tag.p{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+
+/* STEP */
+.step-row{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.step-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:2px;font-family:'IBM Plex Mono'}
+.step-body{flex:1;font-size:13px;line-height:1.65}
+.step-body strong{color:var(--text);font-weight:600}
+
+/* VERDICT */
+.verdict{background:rgba(0,229,160,.07);border:1px solid rgba(0,229,160,.2);border-radius:8px;padding:14px 18px;margin-top:8px}
+.verdict p{font-size:13px;color:var(--green);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="hdr">
+  <div class="hdr-badge">DEEP DIVE — agent.py</div>
+  <h1>The Agent, Line by Line</h1>
+  <p>Every block of code explained with the real example query: <strong>"Any liquidity alerts or risks? Also show upcoming redemptions."</strong> — the one that fired Liquidity API + SQL Server simultaneously.</p>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 1: IMPORTS -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num blue">01</div>
+    <div class="sec-title">Imports — What We're Pulling In</div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;agent.py — imports</div>
+    <div class="code-body">
+<span class="kw">import</span> json
+<span class="kw">from</span> typing <span class="kw">import</span> Annotated, TypedDict
+<span class="kw">from</span> langgraph.graph <span class="kw">import</span> StateGraph, END
+<span class="kw">from</span> langgraph.graph.message <span class="kw">import</span> add_messages
+<span class="kw">from</span> langchain_anthropic <span class="kw">import</span> ChatAnthropic
+<span class="kw">from</span> langchain_core.messages <span class="kw">import</span> ToolMessage, SystemMessage
+<span class="kw">from</span> langchain_core.tools <span class="kw">import</span> tool
+<span class="kw">from</span> data_layer <span class="kw">import</span> get_pnl_data, get_liquidity_data, get_cash_forecast_data, run_named_query
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="explain accent">
+      <div class="explain-title">🔷 LangGraph imports</div>
+      <p><span class="mono">StateGraph</span> — the engine that runs the agent loop. You add nodes and edges to it, then compile it into a runnable agent.</p>
+      <p><span class="mono">END</span> — a special constant that means "stop the loop and return the answer."</p>
+      <p><span class="mono">add_messages</span> — a helper that tells LangGraph how to merge new messages into the state (append, don't overwrite).</p>
+    </div>
+    <div class="explain green">
+      <div class="explain-title">🟢 LangChain imports</div>
+      <p><span class="mono">ChatAnthropic</span> — the Claude model wrapper. Handles the HTTP call to Anthropic's API.</p>
+      <p><span class="mono">ToolMessage</span> — a special message type that carries a tool's result back to Claude.</p>
+      <p><span class="mono">SystemMessage</span> — the "instructions" message that sets Claude's role and behaviour.</p>
+      <p><span class="mono">tool</span> — a decorator that turns a regular Python function into something Claude can call.</p>
+    </div>
+  </div>
+
+  <div class="explain amber">
+    <div class="explain-title">🟡 data_layer import — the only seam</div>
+    <p>We import the <strong>four data functions</strong> from <span class="mono amber">data_layer.py</span>. This is the <em>only line in agent.py that touches data</em>. The agent doesn't know or care whether those functions hit SQL Server, a REST API, or a mock dict — it just calls them and gets JSON back.</p>
+    <p>When you connects real data, this import line stays identical. Only the functions inside data_layer.py change.</p>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 2: TOOLS -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num green">02</div>
+    <div class="sec-title">The @tool Decorator — Giving Claude Hands</div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-lbl">💡 Mental Model</div>
+    <p>Imagine handing a new analyst a <strong>printed list of available Bloomberg functions</strong> — function name, what it does, what parameters it takes. The analyst reads the list and decides which function to call for each task. That's exactly what <span class="mono">@tool</span> does — it packages a Python function into a description that Claude can read and decide to call.</p>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;One tool, fully annotated</div>
+    <div class="code-body">
+<span class="hl-line"><span class="dec">@tool</span>                               <span class="cm"># ← THIS decorator is the magic</span></span>
+<span class="kw">def</span> <span class="fn">get_pnl_summary</span>(desk: <span class="cls">str</span> = <span class="str">"all"</span>) -> <span class="cls">str</span>:
+    <span class="hl-purple"><span class="str">"""
+    Get P&L for a trading desk or all desks combined.
+    Args:
+        desk: 'Global Macro', 'Fixed Income Arb', 'Credit',
+              'Equity Long/Short', 'Commodities', or 'all'.
+    Returns daily, MTD, YTD P&L and a 5-day history.
+    """</span>                              <span class="cm"># ← Claude reads this to decide WHEN to call this tool</span></span>
+    <span class="hl-green"><span class="kw">return</span> json.dumps(get_pnl_data(desk), indent=<span class="num">2</span>)</span>
+                                        <span class="cm"># ↑ calls data_layer, returns JSON string</span>
+    </div>
+  </div>
+
+  <div class="explain accent">
+    <div class="explain-title">What <span class="mono">@tool</span> actually does under the hood</div>
+    <p>When Python sees <span class="mono">@tool</span> above a function, it does two things:</p>
+    <ul>
+      <li>Reads the <strong>function signature</strong> (name, parameters, types) and <strong>docstring</strong> to build a JSON description</li>
+      <li>Wraps the function so LangGraph can call it by name and pass arguments to it</li>
+    </ul>
+    <p style="margin-top:8px">The JSON description it generates looks like this — and this is what gets sent to Claude with every request:</p>
+  </div>
+
+  <div class="example">
+    <div class="example-lbl">🔎 WHAT CLAUDE ACTUALLY SEES (the tool schema sent to the API)</div>
+    <pre>{
+  <span class="key">"name"</span>: <span class="val">"get_pnl_summary"</span>,
+  <span class="key">"description"</span>: <span class="val">"Get P&L for a trading desk or all desks combined.\nArgs:\n    desk: 'Global Macro', 'Fixed Income Arb'..."</span>,
+  <span class="key">"input_schema"</span>: {
+    <span class="key">"type"</span>: <span class="val">"object"</span>,
+    <span class="key">"properties"</span>: {
+      <span class="key">"desk"</span>: { <span class="key">"type"</span>: <span class="val">"string"</span>, <span class="key">"default"</span>: <span class="val">"all"</span> }
+    }
+  }
+}</pre>
+  </div>
+
+  <div class="explain green">
+    <div class="explain-title">Why the docstring matters so much</div>
+    <p>Claude uses the docstring — not the function name — to decide whether to call a tool. If you wrote <span class="mono green">def fn1()</span> with no docstring, Claude would have no idea what it does. Write a bad docstring and Claude will call the wrong tool or pass wrong parameters.</p>
+    <p>The docstring is your <strong>contract with Claude</strong>. It's more important than the actual code inside the function.</p>
+  </div>
+
+  <div class="explain purple">
+    <div class="explain-title">The function body — just 1 line</div>
+    <p><span class="mono purple">return json.dumps(get_pnl_data(desk), indent=2)</span></p>
+    <p>The tool body does almost nothing. It calls the data layer function and serialises the result to a JSON string. That JSON string becomes the <strong>tool result</strong> that Claude reads in the next loop iteration.</p>
+    <p>Claude only ever sees text/JSON — never Python objects, never database cursors, never HTTP responses.</p>
+  </div>
+
+  <div class="div" style="margin:24px 0"></div>
+
+  <p style="font-size:13px;color:var(--text2);margin-bottom:14px">All four tools follow the same pattern. Here's how they differ:</p>
+  <div class="g2">
+    <div class="explain accent">
+      <div class="explain-title"><span class="tag c">get_pnl_summary</span></div>
+      <p>Takes optional <span class="mono">desk</span> param. Claude passes <span class="mono">"all"</span> for firm-wide, or <span class="mono">"Fixed Income Arb"</span> for a specific desk. It figures out which to use from the question.</p>
+    </div>
+    <div class="explain green">
+      <div class="explain-title"><span class="tag g">get_liquidity_position</span></div>
+      <p>No parameters — there's only one liquidity snapshot. Claude calls it whenever the question involves cash, margin, credit facility, or alerts.</p>
+    </div>
+    <div class="explain purple">
+      <div class="explain-title"><span class="tag p">get_cash_forecast</span></div>
+      <p>Takes <span class="mono">days</span> (1–7). If you ask "give me 3-day forecast", Claude passes <span class="mono">days=3</span>. If you say "week ahead", it passes <span class="mono">days=7</span>.</p>
+    </div>
+    <div class="explain amber">
+      <div class="explain-title"><span class="tag a">run_sql_query</span></div>
+      <p>Takes <span class="mono amber">query_type</span> — either <span class="mono amber">"top_positions"</span> or <span class="mono amber">"redemption_schedule"</span>. Claude picks the right one based on what you asked for.</p>
+    </div>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 3: AGENTSTATE -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num amber">03</div>
+    <div class="sec-title">AgentState — The Agent's Working Memory</div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;AgentState definition</div>
+    <div class="code-body">
+<span class="kw">class</span> <span class="cls">AgentState</span>(<span class="cls">TypedDict</span>):
+    messages: <span class="cls">Annotated</span>[<span class="cls">list</span>, add_messages]
+    <span class="cm">#          ↑              ↑
+    #          a list         tells LangGraph: when new messages
+    #          of messages    arrive, APPEND them — don't replace</span>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-lbl">💡 Mental Model</div>
+    <p>AgentState is like a <strong>notepad that gets passed between every step of the loop</strong>. Every node reads from it, adds to it, and passes it to the next node. At any point, it contains the complete history of the conversation — every question, every tool call, every result, every response.</p>
+  </div>
+
+  <div class="explain amber">
+    <div class="explain-title">What the messages list looks like during the "liquidity alerts" query</div>
+    <p>Watch it grow as the loop runs:</p>
+  </div>
+
+  <div class="example">
+    <div class="example-lbl">📋 STATE SNAPSHOT — messages list evolving step by step</div>
+    <pre><span class="cm"># After user sends message:</span>
+messages = [
+  <span class="ev">HumanMessage</span>(<span class="val">"Any liquidity alerts? Also show upcoming redemptions."</span>)
+]
+
+<span class="cm"># After call_model (agent node) runs — Claude decides to call tools:</span>
+messages = [
+  <span class="ev">HumanMessage</span>(<span class="val">"Any liquidity alerts? Also show upcoming redemptions."</span>),
+  <span class="ev">AIMessage</span>(tool_calls=[
+    {<span class="key">"name"</span>: <span class="val">"get_liquidity_position"</span>, <span class="key">"args"</span>: {}, <span class="key">"id"</span>: <span class="val">"tc_001"</span>},
+    {<span class="key">"name"</span>: <span class="val">"run_sql_query"</span>, <span class="key">"args"</span>: {<span class="key">"query_type"</span>: <span class="val">"redemption_schedule"</span>}, <span class="key">"id"</span>: <span class="val">"tc_002"</span>}
+  ])
+]
+
+<span class="cm"># After call_tools (tools node) runs — tool results added:</span>
+messages = [
+  <span class="ev">HumanMessage</span>(<span class="val">"Any liquidity alerts? Also show upcoming redemptions."</span>),
+  <span class="ev">AIMessage</span>(tool_calls=[...]),
+  <span class="ev">ToolMessage</span>(content=<span class="val">'{"positions": {"cash_usd": 142500000, "alerts": [...]}}'</span>, tool_call_id=<span class="val">"tc_001"</span>),
+  <span class="ev">ToolMessage</span>(content=<span class="val">'{"rows": [{"fund": "Fund A", "investor": "Pension Fund X"...}]}'</span>, tool_call_id=<span class="val">"tc_002"</span>)
+]
+
+<span class="cm"># After call_model runs again — Claude writes final answer:</span>
+messages = [
+  <span class="ev">HumanMessage</span>(<span class="val">"Any liquidity alerts? Also show upcoming redemptions."</span>),
+  <span class="ev">AIMessage</span>(tool_calls=[...]),
+  <span class="ev">ToolMessage</span>(...liquidity data...),
+  <span class="ev">ToolMessage</span>(...redemption data...),
+  <span class="ev">AIMessage</span>(content=<span class="val">"## Liquidity Alerts\n⚠️ WARNING: EUR cash below threshold..."</span>)
+]</pre>
+  </div>
+
+  <div class="explain accent">
+    <div class="explain-title">Why <span class="mono">Annotated[list, add_messages]</span> and not just <span class="mono">list</span>?</div>
+    <p>LangGraph needs to know <em>how to update</em> the state when a node returns new messages. Two options:</p>
+    <ul>
+      <li><strong>Replace</strong> — throw away old messages, use only the new ones (wrong — Claude loses context)</li>
+      <li><strong>Append</strong> — add new messages to the existing list (correct — full history preserved)</li>
+    </ul>
+    <p style="margin-top:6px"><span class="mono">add_messages</span> tells LangGraph to use the append strategy. Without this, every loop iteration would wipe the conversation and Claude would have no memory of previous tool results.</p>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 4: LLM + TOOLS BINDING -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num purple">04</div>
+    <div class="sec-title">LLM Setup — Wiring Claude to the Tools</div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;LLM wiring</div>
+    <div class="code-body">
+<span class="cm"># Step 1: build the list of tools</span>
+tools = [get_pnl_summary, get_liquidity_position, get_cash_forecast, run_sql_query]
+
+<span class="cm"># Step 2: lookup dict so we can call a tool by name</span>
+<span class="hl-amber">tools_by_name = {t.name: t <span class="kw">for</span> t <span class="kw">in</span> tools}</span>
+<span class="cm"># → {"get_pnl_summary": &lt;fn&gt;, "get_liquidity_position": &lt;fn&gt;, ...}</span>
+
+<span class="cm"># Step 3: create the Claude model</span>
+llm = <span class="fn">ChatAnthropic</span>(model=<span class="str">"claude-sonnet-4-20250514"</span>, max_tokens=<span class="num">2048</span>)
+
+<span class="cm"># Step 4: attach the tools to Claude</span>
+<span class="hl-line">llm_with_tools = llm.bind_tools(tools)</span>
+<span class="cm"># ↑ This sends the tool schemas WITH every message to Claude
+#   so it always knows what tools are available</span>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="explain purple">
+      <div class="explain-title">What <span class="mono purple">tools_by_name</span> is for</div>
+      <p>When Claude says "call <span class="mono purple">get_liquidity_position</span>", it returns the tool name as a string. We need to look up the actual Python function by that string and execute it. <span class="mono purple">tools_by_name</span> is just a dictionary for that lookup — like a switchboard.</p>
+      <div class="example" style="margin-top:10px">
+        <div class="example-lbl">Example lookup</div>
+        <pre>tools_by_name[<span class="val">"get_liquidity_position"</span>]
+<span class="cm"># → returns the actual get_liquidity_position function</span>
+<span class="cm"># then we call .invoke() on it with Claude's args</span></pre>
+      </div>
+    </div>
+    <div class="explain accent">
+      <div class="explain-title">What <span class="mono">bind_tools()</span> does</div>
+      <p>This is the step that gives Claude knowledge of the tools. From this point, <strong>every API call to Claude includes the tool schemas</strong> — Claude can see all 4 tools, their descriptions, and their parameters on every request.</p>
+      <p style="margin-top:8px">Without <span class="mono">bind_tools()</span>, Claude would be a regular chatbot with no ability to request data.</p>
+    </div>
+  </div>
+
+  <div class="div" style="margin:24px 0"></div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;System prompt</div>
+    <div class="code-body">
+<span class="cls">SYSTEM_PROMPT</span> = <span class="fn">SystemMessage</span>(content=<span class="str">"""You are a Treasury Intelligence Agent for a hedge fund.
+You have access to real-time P&L data, liquidity positions, cash forecasts,
+and position data via SQL queries.
+
+Guidelines:
+- Always format numbers with currency symbols and commas (e.g. $4,250,000)
+- Proactively surface alerts and risks, even if not explicitly asked
+- For broad questions, call multiple tools to give a complete picture
+- Be concise and precise — the audience is treasury professionals
+- Negative P&L should be clearly flagged
+- When comparing desks, always rank them
+"""</span>)
+    </div>
+  </div>
+
+  <div class="explain green">
+    <div class="explain-title">The System Prompt — Claude's job description</div>
+    <p>This is sent at the start of <em>every single request</em> to Claude — before any conversation history, before any tool results. It sets the persona, the output rules, and the behavioural guidelines.</p>
+    <p><strong>Why it matters for the demo:</strong> the line <em>"Proactively surface alerts and risks, even if not explicitly asked"</em> is why Claude flagged the EUR cash warning and gave the FX swap recommendation — even though you only asked about alerts. And <em>"For broad questions, call multiple tools"</em> is why it called 3 tools simultaneously for the complex query.</p>
+    <p>You can change Claude's entire behaviour just by editing this string. No code changes needed.</p>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 5: THE THREE FUNCTIONS -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num pink">05</div>
+    <div class="sec-title">The Three Node Functions — The Loop's Engine</div>
+  </div>
+
+  <p style="font-size:13px;color:var(--text2);margin-bottom:20px">These three functions are the actual work that happens at each step of the loop. LangGraph calls them in order, passing state in, receiving updated state out.</p>
+
+  <!-- call_model -->
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;Node 1: call_model</div>
+    <div class="code-body">
+<span class="kw">def</span> <span class="fn">call_model</span>(state: <span class="cls">AgentState</span>):
+    <span class="hl-line">response = llm_with_tools.invoke([<span class="cls">SYSTEM_PROMPT</span>] + state[<span class="str">"messages"</span>])</span>
+    <span class="cm">          #                       ↑ system prompt first, then full history
+    #   Sends everything to Claude's API. Gets back an AIMessage.
+    #   That AIMessage either has:
+    #     - tool_calls → Claude wants more data (loop continues)
+    #     - content    → Claude has the answer (loop ends)</span>
+    <span class="kw">return</span> {<span class="str">"messages"</span>: [response]}
+    <span class="cm">    # ↑ LangGraph appends this to state["messages"] via add_messages</span>
+    </div>
+  </div>
+
+  <div class="explain pink">
+    <div class="explain-title">What Claude returns from this call — two possibilities</div>
+    <div class="g2" style="margin-top:10px">
+      <div class="example" style="margin:0">
+        <div class="example-lbl">Possibility A: Needs tools (loop continues)</div>
+        <pre><span class="ev">AIMessage</span>(
+  content=<span class="val">""</span>,          <span class="cm"># no text yet</span>
+  tool_calls=[
+    {
+      <span class="key">"name"</span>: <span class="val">"get_liquidity_position"</span>,
+      <span class="key">"args"</span>: {},
+      <span class="key">"id"</span>:   <span class="val">"tc_001"</span>
+    },
+    {
+      <span class="key">"name"</span>: <span class="val">"run_sql_query"</span>,
+      <span class="key">"args"</span>: {<span class="key">"query_type"</span>: <span class="val">"redemption_schedule"</span>},
+      <span class="key">"id"</span>:   <span class="val">"tc_002"</span>
+    }
+  ]
+)</pre>
+      </div>
+      <div class="example" style="margin:0">
+        <div class="example-lbl">Possibility B: Has the answer (loop ends)</div>
+        <pre><span class="ev">AIMessage</span>(
+  content=<span class="val">"## Liquidity Alerts\n
+⚠️ WARNING:\n
+EUR cash below threshold...
+\n\n## Upcoming Redemptions\n
+| Settlement Date | Fund |..."</span>,
+  tool_calls=[]  <span class="cm"># empty = done</span>
+)</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="div" style="margin:24px 0"></div>
+
+  <!-- call_tools -->
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;Node 2: call_tools</div>
+    <div class="code-body">
+<span class="kw">def</span> <span class="fn">call_tools</span>(state: <span class="cls">AgentState</span>):
+    last = state[<span class="str">"messages"</span>][-1]   <span class="cm"># the AIMessage with tool_calls</span>
+    results = []
+    
+    <span class="hl-line"><span class="kw">for</span> tc <span class="kw">in</span> last.tool_calls:           <span class="cm"># loop over each tool Claude requested</span></span>
+        <span class="hl-green">result = tools_by_name[tc[<span class="str">"name"</span>]].invoke(tc[<span class="str">"args"</span>])</span>
+        <span class="cm">       # ↑ look up the function by name, call it with Claude's args</span>
+        <span class="hl-amber">results.append(</span>
+            <span class="hl-amber"><span class="fn">ToolMessage</span>(content=result, tool_call_id=tc[<span class="str">"id"</span>]))</span>
+        <span class="cm">    # ↑ wrap result in ToolMessage, linking it to the tool_call by ID
+        #   Claude uses the ID to know which result belongs to which call</span>
+    
+    <span class="kw">return</span> {<span class="str">"messages"</span>: results}
+    </div>
+  </div>
+
+  <div class="explain green">
+    <div class="explain-title">Walking through call_tools for the liquidity alerts query</div>
+    <div class="step-row" style="margin-top:12px">
+      <div class="step-dot" style="background:var(--accent);color:#000">1</div>
+      <div class="step-body"><strong>last.tool_calls has 2 entries</strong> — get_liquidity_position and run_sql_query. The for loop runs twice.</div>
+    </div>
+    <div class="step-row">
+      <div class="step-dot" style="background:var(--green);color:#000">2</div>
+      <div class="step-body"><strong>First iteration:</strong> <span class="mono">tools_by_name["get_liquidity_position"]</span> looks up the function. <span class="mono">.invoke({})</span> calls it with empty args. Gets back a JSON string with cash balances and alerts.</div>
+    </div>
+    <div class="step-row">
+      <div class="step-dot" style="background:var(--amber);color:#000">3</div>
+      <div class="step-body"><strong>Second iteration:</strong> <span class="mono">tools_by_name["run_sql_query"]</span> looks up the function. <span class="mono">.invoke({"query_type": "redemption_schedule"})</span> calls it. Gets back 3 redemption rows as JSON.</div>
+    </div>
+    <div class="step-row">
+      <div class="step-dot" style="background:var(--purple);color:#fff">4</div>
+      <div class="step-body"><strong>Both results wrapped as ToolMessages</strong> — each linked to its tool_call by ID. Both added to state. Loop returns to call_model. Claude now sees both JSON payloads and writes the answer.</div>
+    </div>
+  </div>
+
+  <div class="explain amber">
+    <div class="explain-title">Why <span class="mono amber">tool_call_id</span> matters</div>
+    <p>When Claude requests multiple tools, each gets a unique ID (like <span class="mono amber">"tc_001"</span>, <span class="mono amber">"tc_002"</span>). The ToolMessage links its result back to the right call using that ID. Without this, if you called 3 tools, Claude wouldn't know which result came from which tool.</p>
+  </div>
+
+  <div class="div" style="margin:24px 0"></div>
+
+  <!-- should_continue -->
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;Router: should_continue</div>
+    <div class="code-body">
+<span class="kw">def</span> <span class="fn">should_continue</span>(state: <span class="cls">AgentState</span>):
+    last = state[<span class="str">"messages"</span>][-1]   <span class="cm"># look at the most recent message</span>
+    
+    <span class="hl-line"><span class="kw">if</span> hasattr(last, <span class="str">"tool_calls"</span>) <span class="kw">and</span> last.tool_calls:</span>
+        <span class="kw">return</span> <span class="str">"tools"</span>               <span class="cm"># → Claude wants more data, go to tools node</span>
+    
+    <span class="kw">return</span> END                       <span class="cm"># → no tool calls = Claude is done, stream the answer</span>
+    </div>
+  </div>
+
+  <div class="explain accent">
+    <div class="explain-title">This 3-line function controls the entire loop</div>
+    <p>LangGraph calls <span class="mono">should_continue</span> after <strong>every run of call_model</strong>. It looks at the last message and asks: did Claude request any tool calls?</p>
+    <ul style="margin-top:8px">
+      <li><strong>Yes → "tools"</strong> — route to call_tools node, execute them, come back to call_model</li>
+      <li><strong>No → END</strong> — Claude has enough data and wrote the final answer. Stop the loop.</li>
+    </ul>
+    <p style="margin-top:10px">For the liquidity alerts query this ran twice: first time → "tools" (fire both tools). Second time → END (Claude had the data, wrote the full response with the EUR warning, redemption table, and FX swap recommendation).</p>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 6: BUILD_AGENT -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num red">06</div>
+    <div class="sec-title">build_agent() — Wiring the Graph</div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>&nbsp;Graph construction</div>
+    <div class="code-body">
+<span class="kw">def</span> <span class="fn">build_agent</span>():
+    g = <span class="fn">StateGraph</span>(<span class="cls">AgentState</span>)   <span class="cm"># create the graph, tell it about our state shape</span>
+    
+    <span class="hl-line">g.add_node(<span class="str">"agent"</span>, call_model)  <span class="cm"># node named "agent" → runs call_model()</span></span>
+    <span class="hl-line">g.add_node(<span class="str">"tools"</span>, call_tools)  <span class="cm"># node named "tools" → runs call_tools()</span></span>
+    
+    g.set_entry_point(<span class="str">"agent"</span>)      <span class="cm"># always start here — send message to Claude first</span>
+    
+    <span class="hl-green">g.add_conditional_edges(</span>
+    <span class="hl-green">    <span class="str">"agent"</span>,          <span class="cm"># after "agent" node runs...</span></span>
+    <span class="hl-green">    should_continue,  <span class="cm"># ...call this router function...</span></span>
+    <span class="hl-green">    {<span class="str">"tools"</span>: <span class="str">"tools"</span>, END: END}  <span class="cm"># ...and go to "tools" or END based on its return</span></span>
+    <span class="hl-green">)</span>
+    
+    <span class="hl-amber">g.add_edge(<span class="str">"tools"</span>, <span class="str">"agent"</span>)</span>   <span class="cm"># after "tools" runs → always go back to "agent"</span>
+    
+    <span class="kw">return</span> g.compile()               <span class="cm"># compile into a runnable agent</span>
+
+agent = <span class="fn">build_agent</span>()             <span class="cm"># create the agent once at module load</span>
+    </div>
+  </div>
+
+  <div class="explain red">
+    <div class="explain-title">The complete graph — visualised</div>
+  </div>
+
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:28px;margin:12px 0">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+      <!-- START -->
+      <div style="background:var(--bg4);border:1px solid var(--accent);border-radius:6px;padding:10px 24px;font-size:12px;color:var(--accent);font-family:'IBM Plex Mono'">START (user message)</div>
+      <div style="width:2px;height:24px;background:var(--border2)"></div>
+      <!-- AGENT -->
+      <div style="background:rgba(0,200,255,.1);border:2px solid var(--accent);border-radius:8px;padding:14px 28px;text-align:center;min-width:200px">
+        <div style="font-size:12px;font-weight:700;color:var(--accent);font-family:'IBM Plex Mono'">"agent" node</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px">call_model() → asks Claude</div>
+      </div>
+      <div style="width:2px;height:16px;background:var(--border2)"></div>
+      <!-- ROUTER -->
+      <div style="background:var(--bg4);border:1px dashed var(--border2);border-radius:6px;padding:8px 20px;font-size:11px;color:var(--text3);font-family:'IBM Plex Mono'">should_continue()</div>
+      <!-- SPLIT -->
+      <div style="display:flex;gap:80px;align-items:flex-start;margin-top:0">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+          <div style="width:2px;height:20px;background:var(--border2)"></div>
+          <div style="font-size:10px;color:var(--green);font-family:'IBM Plex Mono';margin-bottom:6px">has tool_calls</div>
+          <div style="background:rgba(0,229,160,.1);border:2px solid var(--green);border-radius:8px;padding:14px 20px;text-align:center;min-width:160px">
+            <div style="font-size:12px;font-weight:700;color:var(--green);font-family:'IBM Plex Mono'">"tools" node</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:4px">call_tools() → execute</div>
+          </div>
+          <div style="width:2px;height:20px;background:var(--border2)"></div>
+          <div style="font-size:10px;color:var(--text3);font-family:'IBM Plex Mono'">always loops back</div>
+          <svg width="2" height="40" style="overflow:visible">
+            <line x1="1" y1="0" x2="1" y2="40" stroke="#334f68" stroke-width="2"/>
+            <polygon points="-5,30 7,30 1,40" fill="#334f68"/>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+          <div style="width:2px;height:20px;background:var(--border2)"></div>
+          <div style="font-size:10px;color:var(--red);font-family:'IBM Plex Mono';margin-bottom:6px">no tool_calls</div>
+          <div style="background:rgba(255,77,106,.1);border:2px solid var(--red);border-radius:8px;padding:14px 20px;text-align:center;min-width:160px">
+            <div style="font-size:12px;font-weight:700;color:var(--red);font-family:'IBM Plex Mono'">END</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:4px">stream final answer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="explain accent">
+    <div class="explain-title">Two types of edges — fixed vs conditional</div>
+    <div class="g2" style="margin-top:8px">
+      <div>
+        <p style="font-size:12px;font-weight:600;color:var(--amber);margin-bottom:6px">add_edge("tools", "agent") — Fixed edge</p>
+        <p style="font-size:13px">After the tools node runs, <strong>always</strong> go back to the agent node. No decision needed — we always want Claude to see the tool results and decide what to do next.</p>
+      </div>
+      <div>
+        <p style="font-size:12px;font-weight:600;color:var(--green);margin-bottom:6px">add_conditional_edges("agent", ...) — Conditional edge</p>
+        <p style="font-size:13px">After the agent node runs, <strong>ask should_continue()</strong> which way to go. This is where the loop/stop decision lives.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="explain green">
+    <div class="explain-title">What <span class="mono green">compile()</span> does</div>
+    <p>Compiles the graph definition into a runnable object. This validates that all nodes exist, all edges are connected, and the entry point is set. After compile, you have an <span class="mono green">agent</span> object you can call with <span class="mono green">.invoke()</span> or <span class="mono green">.astream_events()</span>.</p>
+  </div>
+</div>
+
+<div class="div"></div>
+
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- FULL TRACE -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="sec">
+  <div class="sec-label">
+    <div class="sec-num blue">07</div>
+    <div class="sec-title">Full Execution Trace — "Any liquidity alerts? Also show upcoming redemptions."</div>
+  </div>
+
+  <p style="font-size:13px;color:var(--text2);margin-bottom:20px">Every function call, every state change, in exact order.</p>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--accent);color:#000">1</div>
+    <div class="step-body">
+      <strong>server.py calls agent.astream_events({"messages": [HumanMessage("Any liquidity alerts...")]})</strong><br>
+      LangGraph receives initial state. Sees entry_point = "agent". Calls <span class="mono">call_model()</span>.
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--accent);color:#000">2</div>
+    <div class="step-body">
+      <strong>call_model() runs — Loop iteration 1</strong><br>
+      Sends <span class="mono">[SYSTEM_PROMPT, HumanMessage("Any liquidity alerts...")]</span> to Claude API.<br>
+      Claude reads the question + tool schemas. Decides: <em>I need liquidity data AND redemption data.</em><br>
+      Returns AIMessage with 2 tool_calls: <span class="tag c">get_liquidity_position</span> <span class="tag a">run_sql_query("redemption_schedule")</span>
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--green);color:#000">3</div>
+    <div class="step-body">
+      <strong>should_continue() runs</strong><br>
+      last message = AIMessage with 2 tool_calls.<br>
+      <span class="mono green">last.tool_calls</span> is not empty → returns <span class="mono green">"tools"</span>. Route to tools node.
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--amber);color:#000">4</div>
+    <div class="step-body">
+      <strong>call_tools() runs</strong><br>
+      Iterates over both tool_calls:<br>
+      → <span class="mono amber">tools_by_name["get_liquidity_position"].invoke({})</span> → calls data_layer → returns 500 chars of JSON (cash, margins, alerts)<br>
+      → <span class="mono amber">tools_by_name["run_sql_query"].invoke({"query_type":"redemption_schedule"})</span> → returns 3 redemption rows as JSON<br>
+      Both wrapped as ToolMessages, added to state.
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--purple);color:#fff">5</div>
+    <div class="step-body">
+      <strong>Fixed edge: tools → agent. call_model() runs again — Loop iteration 2</strong><br>
+      Now sends <span class="mono">[SYSTEM_PROMPT, HumanMessage, AIMessage(tool_calls), ToolMessage(liquidity JSON), ToolMessage(redemptions JSON)]</span> to Claude.<br>
+      Claude has everything it needs. No tool_calls in response.<br>
+      Returns AIMessage with full formatted answer — EUR warning, redemption table, $20.5M total, FX swap recommendation.
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--red);color:#fff">6</div>
+    <div class="step-body">
+      <strong>should_continue() runs again</strong><br>
+      last message = AIMessage with content, tool_calls = [].<br>
+      → returns <span class="mono red">END</span>. Loop stops.
+    </div>
+  </div>
+
+  <div class="step-row">
+    <div class="step-dot" style="background:var(--green);color:#000">7</div>
+    <div class="step-body">
+      <strong>server.py streams the tokens</strong><br>
+      During step 5, as Claude generates tokens, <span class="mono">astream_events</span> emits <span class="mono">on_chat_model_stream</span> events. server.py catches each one and sends <span class="mono">data: {"type":"token","content":"..."}</span> to the browser. The answer appears word by word.
+    </div>
+  </div>
+
+  <div class="verdict">
+    <p>✓ Total: 2 loop iterations. 2 tool calls. 2 Claude API calls. ~2.5 seconds. The entire agent.py is ~60 lines but that loop produced a structured risk briefing that would take a junior analyst 10 minutes to assemble manually.</p>
+  </div>
+</div>
+
+</div><!-- /page -->
+</body>
+</html>
